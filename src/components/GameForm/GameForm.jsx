@@ -3,15 +3,33 @@ import { format } from 'date-fns';
 import { getProfit } from '../../utils';
 import styles from './GameForm.module.css';
 
-export function GameForm({ onSave, hosts, addHost, gameTypes }) {
+export function GameForm({ onSave, hosts = [], addHost, gameTypes, onManageHosts }) {
   const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [host, setHost] = useState('');
   const [type, setType] = useState('cash');
   const [newHost, setNewHost] = useState('');
   const [isAddingHost, setIsAddingHost] = useState(false);
+  const [inlineHostError, setInlineHostError] = useState('');
   const [buyIns, setBuyIns] = useState(1);
   const [buyInAmount, setBuyInAmount] = useState(50);
   const [cashOutAmount, setCashOutAmount] = useState(0);
+
+  const handleInlineAddHost = async () => {
+    const trimmed = newHost.trim();
+    if (!trimmed) {
+      setInlineHostError('Host name cannot be empty');
+      return;
+    }
+    const res = await addHost(trimmed);
+    if (res?.error) {
+      setInlineHostError(res.error.message || 'Error saving host');
+    } else {
+      setHost(trimmed);
+      setNewHost('');
+      setInlineHostError('');
+      setIsAddingHost(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -41,6 +59,7 @@ export function GameForm({ onSave, hosts, addHost, gameTypes }) {
     setCashOutAmount(0);
     setIsAddingHost(false);
     setNewHost('');
+    setInlineHostError('');
   };
 
   const currentProfit = getProfit({ buyIns, buyInAmount, cashOutAmount });
@@ -62,7 +81,19 @@ export function GameForm({ onSave, hosts, addHost, gameTypes }) {
         </div>
 
         <div className={styles.gameFormGroup}>
-          <label className={styles.gameFormLabel}>Host</label>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label className={styles.gameFormLabel}>Host</label>
+            {onManageHosts && (
+              <button 
+                type="button" 
+                onClick={onManageHosts}
+                style={{ fontSize: '0.75rem', color: 'var(--accent-primary)', textDecoration: 'underline' }}
+              >
+                Manage all hosts
+              </button>
+            )}
+          </div>
+
           {!isAddingHost ? (
             <div className={styles.gameFormHostRow}>
               <select 
@@ -71,27 +102,62 @@ export function GameForm({ onSave, hosts, addHost, gameTypes }) {
                 onChange={e => setHost(e.target.value)}
                 required
               >
+                {hosts.length === 0 && (
+                  <option value="" disabled>No hosts available — add one</option>
+                )}
                 {hosts.map(h => (
                   <option key={h} value={h}>{h}</option>
                 ))}
               </select>
-              <button type="button" className={styles.gameFormBtnOutline} onClick={() => setIsAddingHost(true)}>
+              <button 
+                type="button" 
+                className={styles.gameFormBtnOutline} 
+                onClick={() => {
+                  setInlineHostError('');
+                  setIsAddingHost(true);
+                }}
+              >
                 New
               </button>
             </div>
           ) : (
-            <div className={styles.gameFormHostRow}>
-              <input 
-                type="text" 
-                className={styles.gameFormInput} 
-                placeholder="Enter new host name" 
-                value={newHost}
-                onChange={e => setNewHost(e.target.value)}
-                required
-              />
-              <button type="button" className={styles.gameFormBtnOutline} onClick={() => setIsAddingHost(false)}>
-                Cancel
-              </button>
+            <div>
+              <div className={styles.gameFormHostRow}>
+                <input 
+                  type="text" 
+                  className={styles.gameFormInput} 
+                  placeholder="Enter new host name" 
+                  value={newHost}
+                  onChange={e => {
+                    setNewHost(e.target.value);
+                    if (inlineHostError) setInlineHostError('');
+                  }}
+                  autoFocus
+                  required
+                />
+                <button 
+                  type="button" 
+                  className={styles.gameFormBtnPrimary} 
+                  onClick={handleInlineAddHost}
+                >
+                  Add
+                </button>
+                <button 
+                  type="button" 
+                  className={styles.gameFormBtnOutline} 
+                  onClick={() => {
+                    setIsAddingHost(false);
+                    setInlineHostError('');
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+              {inlineHostError && (
+                <div style={{ color: 'var(--danger)', fontSize: '0.8rem', marginTop: '0.35rem' }}>
+                  {inlineHostError}
+                </div>
+              )}
             </div>
           )}
         </div>

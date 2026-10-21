@@ -88,6 +88,7 @@ export function useHosts(session) {
     supabase
       .from('hosts')
       .select('name')
+      .order('name', { ascending: true })
       .then(({ data, error }) => {
         if (active) {
           if (error) {
@@ -104,20 +105,43 @@ export function useHosts(session) {
   }, [session]);
 
   const addHost = async (host) => {
-    if (host && !hosts.includes(host)) {
-      const { error } = await supabase
-        .from('hosts')
-        .insert([{ name: host }]);
-        
-      if (error) {
-        console.error('Error adding host:', error);
-      } else {
-        setHosts(prev => [...prev, host]);
-      }
+    const trimmed = typeof host === 'string' ? host.trim() : '';
+    if (!trimmed) {
+      return { error: { message: 'Host name cannot be empty.' } };
+    }
+    if (hosts.some(h => h.toLowerCase() === trimmed.toLowerCase())) {
+      return { error: { message: 'A host with this name already exists.' } };
+    }
+
+    const { error } = await supabase
+      .from('hosts')
+      .insert([{ name: trimmed }]);
+      
+    if (error) {
+      console.error('Error adding host:', error);
+      return { error };
+    } else {
+      setHosts(prev => [...prev, trimmed].sort((a, b) => a.localeCompare(b)));
+      return { data: trimmed };
     }
   };
 
-  return { hosts, addHost };
+  const deleteHost = async (host) => {
+    const { error } = await supabase
+      .from('hosts')
+      .delete()
+      .eq('name', host);
+
+    if (error) {
+      console.error('Error deleting host:', error);
+      return { error };
+    } else {
+      setHosts(prev => prev.filter(h => h !== host));
+      return { success: true };
+    }
+  };
+
+  return { hosts, addHost, deleteHost };
 }
 
 export function useGameTypes(session) {

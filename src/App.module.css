@@ -60,6 +60,33 @@
   font-size: 0.875rem;
 }
 
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.manageHostsBtn {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--border-radius-md);
+}
+
+.manageHostsBtn:hover {
+  color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  background-color: var(--bg-surface-hover);
+}
+
 .signOutBtn {
   display: flex;
   align-items: center;
